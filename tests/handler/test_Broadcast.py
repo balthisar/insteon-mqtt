@@ -117,6 +117,32 @@ class Test_Broadcast:
         assert len(calls) == 3
 
     #-----------------------------------------------------------------------
+    def test_extra_dedup_time(self):
+        proto = MockProto()
+        modem = IM.Modem(proto, IM.network.Stack(), IM.network.TimedCall())
+        addr = IM.Address('0a.12.34')
+        handler = IM.handler.Broadcast(modem)
+
+        broadcast_flags = Msg.Flags(Msg.Flags.Type.ALL_LINK_BROADCAST, False)
+        broadcast = Msg.InpStandard(addr, IM.Address('00.00.01'),
+                                    broadcast_flags, 0x11, 0x01)
+        cleanup_flags = Msg.Flags(Msg.Flags.Type.ALL_LINK_CLEANUP, False)
+        cleanup = Msg.InpStandard(addr, addr, cleanup_flags, 0x11, 0x01)
+
+        # Force the dynamic window to be expired.
+        broadcast.expire_time = time.time() - 10
+        handler._last_broadcast = broadcast
+
+        # Without extra time the late cleanup is processed.
+        handler.extra_dedup_time = 0.0
+        assert handler._should_process(cleanup, 0) is True
+
+        # Extra time extends the window for cleanups only.
+        handler.extra_dedup_time = 15.0
+        assert handler._should_process(cleanup, 0) is False
+        assert handler._should_process(broadcast, 0) is True
+
+    #-----------------------------------------------------------------------
 
 #===========================================================================
 

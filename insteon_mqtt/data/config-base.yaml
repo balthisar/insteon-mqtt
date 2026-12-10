@@ -67,6 +67,13 @@ insteon:
   # startup.  This may be slow depending on the number of devices.
   startup_refresh: False
 
+  # Extra seconds added to the dynamic dedup window for cleanup messages.
+  # Insteon cleanups can arrive several seconds late on slow or busy
+  # networks.  This applies only to cleanup messages; the dynamic window
+  # based on hops and responder count is still used.  0 preserves the
+  # original behavior.
+  extra_dedup_time: 0.0
+
   # Path to Scenes Definition file (Optional)
   # The path can be specified either as an absolute path or as a relative path
   # using the !rel_path directive.  Where the path is relative to the

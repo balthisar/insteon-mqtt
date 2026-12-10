@@ -99,7 +99,8 @@ class Modem:
 
         # Add a generic read handler for any broadcast messages initiated by
         # the Insteon devices.
-        self.protocol.add_handler(handler.Broadcast(self))
+        self.broadcast_handler = handler.Broadcast(self)
+        self.protocol.add_handler(self.broadcast_handler)
 
         # Handle all link complete messages that the modem sends when the set
         # button or linking mode is finished.
@@ -147,6 +148,8 @@ class Modem:
                              new entries on start up.
         - devices   List of devices.  Each device is a type and insteon
                     address of the device.
+        - extra_dedup_time  Extra seconds added to the dynamic dedup window
+                    for cleanup messages.  Defaults to 0.
 
         This funciton is the first of 2 load_config steps.  It initializes the
         protocol and checks the Modem address.  Step_2 below, continues the
@@ -156,6 +159,17 @@ class Modem:
           data (dict):  Configuration data to load.
         """
         LOG.info("Loading configuration data")
+
+        # Add extra dedup time to cleanup messages if configured.
+        try:
+            extra = float(data.get('extra_dedup_time', 0.0))
+        except (TypeError, ValueError):
+            LOG.error("Invalid extra_dedup_time %r; using 0.0",
+                      data.get('extra_dedup_time'))
+            extra = 0.0
+        self.broadcast_handler.extra_dedup_time = max(0.0, extra)
+        LOG.info("Broadcast cleanup extra dedup time: %.1f s",
+                 self.broadcast_handler.extra_dedup_time)
 
         # Pass the data to the modem network link.
         self.protocol.load_config(data)

@@ -55,6 +55,12 @@ class Broadcast(Base):
         # cleanup will trigger the device call.
         self._last_broadcast = None
 
+        # Extra seconds added to the dynamic dedup window for cleanup
+        # messages.  This is set from the config file and applies only when
+        # an ALL_LINK_CLEANUP is compared against a previously seen
+        # broadcast.  The default of 0 preserves the original behavior.
+        self.extra_dedup_time = 0.0
+
     #-----------------------------------------------------------------------
     def msg_received(self, protocol, msg):
         """See if we can handle the message.
@@ -177,6 +183,13 @@ class Broadcast(Base):
         if not self._last_broadcast:
             return True
 
+        # Cleanup messages can arrive much later than the broadcast on slow
+        # or busy Insteon networks.  Allow the config to add extra dedup time
+        # for cleanups only; broadcasts keep the dynamic window.
+        extra = (self.extra_dedup_time
+                 if msg.flags.type == Msg.Flags.Type.ALL_LINK_CLEANUP
+                 else 0.0)
+
         # Don't process the message if we just got a corresponding broadcast
         # message from the same device.  Wait time plus expire time is used
         # to ignore old messages.  Expire_time adds more time then we need
@@ -184,7 +197,8 @@ class Broadcast(Base):
         if (self._last_broadcast.from_addr == msg.from_addr and
                 self._last_broadcast.group == msg.group and
                 self._last_broadcast.cmd1 == msg.cmd1 and
-                self._last_broadcast.expire_time + wait_time > time.time()):
+                self._last_broadcast.expire_time + wait_time + extra
+                > time.time()):
             return False
 
         return True

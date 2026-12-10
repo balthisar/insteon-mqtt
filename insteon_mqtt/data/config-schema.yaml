@@ -80,6 +80,9 @@ insteon:
       type: string
     startup_refresh:
       type: boolean
+    extra_dedup_time:
+      type: number
+      min: 0
     scenes:  # Scene file is validated in a separate schema
       type: string
     devices:
